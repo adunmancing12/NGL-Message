@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGL — Pesan Anonim</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --dark: #050d1a;
+    --dark2: #0a1628;
+    --dark3: #0f1e35;
+    --card: #0d1a2e;
+    --accent: #f5d76e;
+    --accent2: #f7e28a;
+    --accent-dim: rgba(245,215,110,0.12);
+    --accent-glow: rgba(245,215,110,0.3);
+    --text: #e8f0fe;
+    --text-muted: #6b7fa3;
+    --border: rgba(245,215,110,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* BACKGROUND GRADIENT BLOBS */
+  .bg-blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob1 { width: 400px; height: 400px; background: rgba(245,215,110,0.04); top: -100px; right: -100px; }
+  .blob2 { width: 300px; height: 300px; background: rgba(10,50,120,0.3); bottom: -50px; left: -80px; }
+
+  /* ======================== PAGES ======================== */
+  .page { display: none; position: relative; z-index: 1; min-height: 100vh; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* ======================== LOGIN PAGE ======================== */
+  #loginPage {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: fadeInUp 0.6s ease;
+  }
+
+  .login-container {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeInUp 0.5s ease 0.1s both;
+  }
+
+  .logo-badge {
+    width: 72px;
+    height: 72px;
+    background: var(--accent);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    color: var(--dark);
+    box-shadow: 0 0 40px var(--accent-glow), 0 8px 24px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .logo-badge::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.15) 50%, transparent 60%);
+    animation: shine 3s infinite;
+  }
+
+  @keyframes shine {
+    0% { transform: translateX(-100%) translateY(-100%) rotate(0deg); }
+    100% { transform: translateX(100%) translateY(100%) rotate(0deg); }
+  }
+
+  .logo-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-shadow: 0 0 30px var(--accent-glow);
+  }
+
+  .logo-tagline {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: -8px;
+  }
+
+  .login-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px;
+    backdrop-filter: blur(20px);
+    animation: fadeInUp 0.5s ease 0.2s both;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .login-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+  .login-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+
+  .tab-switch {
+    display: flex;
+    background: var(--dark);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: var(--dark);
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .form-group input::placeholder { color: var(--text-muted); }
+
+  .btn-primary {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: var(--dark);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px var(--accent-glow);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .btn-ghost {
+    width: 100%;
+    padding: 13px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ======================== MAIN APP ======================== */
+  #appPage {
+    flex-direction: column;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 20px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(to bottom, var(--dark) 80%, transparent);
+  }
+
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-badge {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--dark);
+  }
+  .topbar-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .topbar-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 16px;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 20px;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item .nav-icon { font-size: 20px; }
+
+  /* CONTENT AREA */
+  .content { padding: 20px; padding-bottom: 90px; flex: 1; }
+
+  /* ======================== HOME TAB ======================== */
+  .profile-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 150px; height: 150px;
+    background: radial-gradient(circle, var(--accent-dim) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .profile-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #e8a000);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--dark);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  .profile-info h3 { font-size: 18px; font-weight: 700; }
+  .profile-info p { color: var(--text-muted); font-size: 13px; }
+
+  .link-box {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .link-text {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .copy-btn {
+    background: var(--accent);
+    color: var(--dark);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px var(--accent-glow); }
+
+  .share-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #e8a000);
+    color: var(--dark);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .share-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--accent-glow); }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .stat-card .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-card .stat-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  /* ======================== INBOX TAB ======================== */
+  .msg-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .msg-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 0.2s;
+    transform-origin: bottom;
+  }
+  .msg-card:hover { border-color: var(--accent); transform: translateX(4px); }
+  .msg-card:hover::before { transform: scaleY(1); }
+
+  .msg-card.unread { border-color: rgba(245,215,110,0.3); }
+  .msg-card.unread .msg-text { color: var(--text); }
+
+  .msg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .msg-from {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .anon-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--accent-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .msg-time { font-size: 11px; color: var(--text-muted); }
+  .msg-text {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .msg-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .msg-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--dark);
+    color: var(--text-muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .msg-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .msg-btn.delete:hover { border-color: #e74c3c; color: #e74c3c; }
+
+  .unread-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ======================== SEND MESSAGE PAGE ======================== */
+  .send-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .send-target {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .send-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #e8a000);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--dark);
+  }
+  .send-target-info h3 { font-size: 16px; font-weight: 700; }
+  .send-target-info p { font-size: 13px; color: var(--text-muted); }
+
+  .msg-textarea {
+    width: 100%;
+    min-height: 140px;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+  }
+  .msg-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .msg-textarea::placeholder { color: var(--text-muted); }
+
+  .char-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .suggestion-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .chip {
+    padding: 8px 14px;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  .send-warning {
+    background: var(--accent-dim);
+    border: 1px solid rgba(245,215,110,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 12px;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+
+  /* ======================== EXPLORE / PLAY TAB ======================== */
+  .explore-header {
+    margin-bottom: 20px;
+  }
+  .explore-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .explore-header p { color: var(--text-muted); font-size: 14px; }
+
+  .game-cards {
+    display: grid;
+    gap: 12px;
+  }
+  .game-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .game-card::after {
+    content: '›';
+    position: absolute;
+    right: 20px;
+    font-size: 22px;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .game-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .game-card:hover::after { right: 14px; color: var(--accent); }
+
+  .game-emoji {
+    width: 52px;
+    height: 52px;
+    background: var(--accent-dim);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+  .game-info h4 { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .game-info p { color: var(--text-muted); font-size: 13px; }
+
+  .badge-new {
+    position: absolute;
+    top: 14px;
+    right: 40px;
+    background: var(--accent);
+    color: var(--dark);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ======================== SETTINGS TAB ======================== */
+  .settings-section { margin-bottom: 24px; }
+  .settings-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+
+  .settings-list {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .settings-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 1px solid var(--border);
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-item:hover { background: var(--accent-dim); }
+
+  .settings-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--accent-dim);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .settings-item-text { flex: 1; }
+  .settings-item-text span { display: block; font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .settings-item-arrow { color: var(--text-muted); font-size: 14px; }
+
+  .toggle-switch {
+    width: 44px;
+    height: 24px;
+    background: var(--dark);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: all 0.3s;
+  }
+  .toggle-switch.on::after { left: 22px; }
+
+  /* ======================== MODAL ======================== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal-sheet {
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    padding: 24px;
+    width: 100%;
+    animation: slideUp 0.3s ease;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .modal-body {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    background: var(--card);
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .modal-anon { font-size: 13px; color: var(--accent); margin-bottom: 16px; }
+
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-btn.primary {
+    background: var(--accent);
+    color: var(--dark);
+    border-color: var(--accent);
+  }
+  .modal-btn:hover { opacity: 0.85; }
+
+  /* ======================== TOAST ======================== */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: var(--dark);
+    padding: 12px 24px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 14px;
+    z-index: 300;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px var(--accent-glow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* SEND SUCCESS */
+  .success-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--dark);
+    z-index: 250;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 40px;
+  }
+  .success-overlay.active { display: flex; animation: fadeIn 0.4s ease; }
+  .success-icon {
+    width: 100px;
+    height: 100px;
+    background: var(--accent-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 40px var(--accent-glow);
+    animation: popIn 0.5s cubic-bezier(0.17,0.89,0.32,1.25) 0.2s both;
+  }
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .success-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .success-sub { color: var(--text-muted); text-align: center; font-size: 15px; line-height: 1.5; }
+
+  /* ======================== ANIMATIONS ======================== */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeInUp 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+
+<!-- ===================== LOGIN PAGE ===================== -->
+<div class="page active" id="loginPage">
+  <div class="login-container">
+    <div class="logo-mark">
+      <div class="logo-badge">NGL</div>
+      <div class="logo-name">NGL</div>
+      <div class="logo-tagline">Not Gonna Lie — Jujur Itu Keren</div>
+    </div>
+
+    <div class="login-card">
+      <h2>Selamat Datang 👋</h2>
+      <p>Masuk atau buat akun untuk mulai terima pesan anonim</p>
+
+      <div class="tab-switch">
+        <button class="tab-btn active" onclick="switchAuthTab('login')">Masuk</button>
+        <button class="tab-btn" onclick="switchAuthTab('register')">Daftar</button>
+      </div>
+
+      <div id="loginForm">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="@username kamu" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" />
+        </div>
+        <button class="btn-primary" onclick="doLogin()">✦ MASUK SEKARANG</button>
+        <div class="divider">atau</div>
+        <button class="btn-ghost" onclick="doLogin()">🔗 Lanjut tanpa akun (demo)</button>
+      </div>
+
+      <div id="registerForm" style="display:none;">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="regName" placeholder="Nama kamu" />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUsername" placeholder="@username unik" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="regEmail" placeholder="email@kamu.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPass" placeholder="Minimal 8 karakter" />
+        </div>
+        <button class="btn-primary" onclick="doRegister()">✦ BUAT AKUN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div class="page" id="appPage">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="topbar-badge">NGL</div>
+      <div class="topbar-name">NGL</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn" onclick="showToast('🔔 Notifikasi aktif')">🔔</div>
+      <div class="icon-btn" onclick="goToTab('settings')">⚙️</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- HOME TAB -->
+    <div class="tab-content active" id="tab-home">
+      <div class="profile-card">
+        <div class="profile-top">
+          <div class="avatar" id="userAvatar">?</div>
+          <div class="profile-info">
+            <h3 id="userName">Anonymous</h3>
+            <p id="userHandle">@user · NGL Pro</p>
+          </div>
+        </div>
+        <div class="link-box">
+          <span class="link-text" id="userLink">ngl.app/@user</span>
+          <button class="copy-btn" onclick="copyLink()">📋 Copy</button>
+        </div>
+        <button class="share-btn" onclick="shareLink()">🚀 Bagikan ke Story!</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card" onclick="goToTab('inbox')">
+          <div class="stat-num" id="statMsgs">0</div>
+          <div class="stat-lbl">Pesan</div>
+        </div>
+        <div class="stat-card" onclick="showToast('👀 Statistik views')">
+          <div class="stat-num">0</div>
+          <div class="stat-lbl">Views</div>
+        </div>
+        <div class="stat-card" onclick="showToast('📤 Statistik share')">
+          <div class="stat-num">0</div>
+          <div class="stat-lbl">Share</div>
+        </div>
+      </div>
+
+      <div class="section-title">Pertanyaan Populer</div>
+      <div class="game-cards">
+        <div class="game-card" onclick="usePrompt('siapa crush rahasia lo?')">
+          <div class="game-emoji">💘</div>
+          <div class="game-info">
+            <h4>siapa crush rahasia lo?</h4>
+            <p>Minta teman jujur tentang perasaan mereka</p>
+          </div>
+        </div>
+        <div class="game-card" onclick="usePrompt('kesan pertama lo tentang aku?')">
+          <div class="game-emoji">👁️</div>
+          <div class="game-info">
+            <h4>kesan pertama lo tentang aku?</h4>
+            <p>Cari tahu apa yang orang pikirkan saat pertama ketemu</p>
+          </div>
+        </div>
+        <div class="game-card" onclick="usePrompt('hal yang lo suka dari aku?')">
+          <div class="game-emoji">✨</div>
+          <div class="game-info">
+            <h4>hal yang lo suka dari aku?</h4>
+            <p>Dengarkan hal positif dari orang-orang sekitarmu</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INBOX TAB -->
+    <div class="tab-content" id="tab-inbox">
+      <div class="section-title" style="margin-bottom:16px;">📬 Kotak Masuk</div>
+      <div id="inboxList">
+        <!-- Messages populated by JS -->
+      </div>
+    </div>
+
+    <!-- SEND TAB -->
+    <div class="tab-content" id="tab-send">
+      <div class="send-card">
+        <div class="send-target">
+          <div class="send-avatar" id="sendAvatar">?</div>
+          <div class="send-target-info">
+            <h3 id="sendTargetName">Kirim ke @user</h3>
+            <p>🔒 Identitasmu akan tersembunyi sepenuhnya</p>
+          </div>
+        </div>
+
+        <div class="section-title">Pertanyaan Cepat</div>
+        <div class="suggestion-chips" id="chips">
+          <div class="chip" onclick="setChip(this)">bisa ga kita sohibannn?</div>
+          <div class="chip" onclick="setChip(this)">gue naksir sama lo 👀</div>
+          <div class="chip" onclick="setChip(this)">sering-sering aktif dong</div>
+          <div class="chip" onclick="setChip(this)">siapa crush rahasia lo?</div>
+          <div class="chip" onclick="setChip(this)">kenapa lo picky banget?</div>
+          <div class="chip" onclick="setChip(this)">hal yg aku gak tau soal lo</div>
+        </div>
+
+        <textarea class="msg-textarea" id="msgInput" maxlength="300"
+          placeholder="Tulis pesanmu di sini... 💬"
+          oninput="updateChar()"></textarea>
+        <div class="char-count"><span id="charCount">0</span>/300</div>
+
+        <div class="send-warning">
+          ⚠️ Pesan anonim tidak berarti bebas. Konten yang melanggar (bullying, ujaran kebencian) dapat dilaporkan dan ditangani.
+        </div>
+
+        <button class="btn-primary" onclick="sendMsg()">🚀 Kirim Anonim</button>
+      </div>
+    </div>
+
+    <!-- EXPLORE TAB -->
+    <div class="tab-content" id="tab-explore">
+      <div class="explore-header">
+        <h2>Explore ✦</h2>
+        <p>Games dan pertanyaan seru buat di-share ke story</p>
+      </div>
+      <div class="game-cards">
+        <div class="game-card" onclick="startGame('truth')">
+          <div class="game-emoji">🎯</div>
+          <div class="game-info">
+            <h4>Truth or Dare Anonim</h4>
+            <p>Biarkan temanmu pilih pertanyaan untukmu</p>
+          </div>
+          <span class="badge-new" style="right:40px;top:14px">BARU</span>
+        </div>
+        <div class="game-card" onclick="startGame('rate')">
+          <div class="game-emoji">⭐</div>
+          <div class="game-info">
+            <h4>Rate Me 1-10</h4>
+            <p>Minta teman menilai dirimu secara jujur</p>
+          </div>
+        </div>
+        <div class="game-card" onclick="startGame('hot')">
+          <div class="game-emoji">🔥</div>
+          <div class="game-info">
+            <h4>Hot Takes Anonim</h4>
+            <p>Siapa yang paling jujur tentang kamu?</p>
+          </div>
+        </div>
+        <div class="game-card" onclick="startGame('guess')">
+          <div class="game-emoji">🎭</div>
+          <div class="game-info">
+            <h4>Tebak Siapa Aku</h4>
+            <p>Kumpulkan petunjuk tentang dirimu dari teman</p>
+          </div>
+        </div>
+        <div class="game-card" onclick="startGame('ship')">
+          <div class="game-emoji">💞</div>
+          <div class="game-info">
+            <h4>Ship Me With...</h4>
+            <p>Teman-temanmu akan ship-kan kamu dengan siapa?</p>
+          </div>
+          <span class="badge-new" style="right:40px;top:14px">HOT</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="tab-content" id="tab-settings">
+      <div class="profile-card" style="margin-bottom:20px;">
+        <div class="profile-top">
+          <div class="avatar" id="settingsAvatar">?</div>
+          <div class="profile-info">
+            <h3 id="settingsName">Anonymous</h3>
+            <p id="settingsHandle">@user</p>
+          </div>
+        </div>
+        <button class="btn-ghost" onclick="showToast('✏️ Edit profil')">✏️ Edit Profil</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Akun</div>
+        <div class="settings-list">
+          <button class="settings-item" onclick="showToast('👤 Profil dibuka')">
+            <div class="settings-icon">👤</div>
+            <div class="settings-item-text">Edit Profil<span>Ubah foto dan nama</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+          <button class="settings-item" onclick="showToast('🔗 Link disalin')">
+            <div class="settings-icon">🔗</div>
+            <div class="settings-item-text">Link Pribadiku<span id="myLinkSetting">ngl.app/@user</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+          <button class="settings-item" onclick="showToast('🛡️ Privasi')">
+            <div class="settings-icon">🛡️</div>
+            <div class="settings-item-text">Privasi & Keamanan<span>Kelola siapa yang bisa kirim pesan</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Preferensi</div>
+        <div class="settings-list">
+          <button class="settings-item" onclick="toggleSetting(this)">
+            <div class="settings-icon">🔔</div>
+            <div class="settings-item-text">Notifikasi<span>Aktifkan push notification</span></div>
+            <div class="toggle-switch on" id="toggle-notif"></div>
+          </button>
+          <button class="settings-item" onclick="toggleSetting(this)">
+            <div class="settings-icon">🌙</div>
+            <div class="settings-item-text">Mode Gelap<span>Selalu aktif</span></div>
+            <div class="toggle-switch on" id="toggle-dark"></div>
+          </button>
+          <button class="settings-item" onclick="showToast('🌐 Bahasa')">
+            <div class="settings-icon">🌐</div>
+            <div class="settings-item-text">Bahasa<span>Bahasa Indonesia</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Lainnya</div>
+        <div class="settings-list">
+          <button class="settings-item" onclick="showToast('📊 Statistik dibuka')">
+            <div class="settings-icon">📊</div>
+            <div class="settings-item-text">Statistik<span>Lihat data aktivitasmu</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+          <button class="settings-item" onclick="showToast('📜 Syarat & Ketentuan')">
+            <div class="settings-icon">📜</div>
+            <div class="settings-item-text">Syarat & Ketentuan<span>Peraturan penggunaan</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+          <button class="settings-item" onclick="doLogout()" style="color:#e74c3c;">
+            <div class="settings-icon" style="background:rgba(231,76,60,0.1);">🚪</div>
+            <div class="settings-item-text">Keluar<span style="color:var(--text-muted);">Logout dari akunmu</span></div>
+            <div class="settings-item-arrow">›</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="goToTab('home')" id="nav-home">
+      <span class="nav-icon">🏠</span>Home
+    </button>
+    <button class="nav-item" onclick="goToTab('inbox')" id="nav-inbox">
+      <span class="nav-icon">📬</span>Inbox
+    </button>
+    <button class="nav-item" onclick="goToTab('send')" id="nav-send">
+      <span class="nav-icon">✉️</span>Kirim
+    </button>
+    <button class="nav-item" onclick="goToTab('explore')" id="nav-explore">
+      <span class="nav-icon">🎮</span>Explore
+    </button>
+    <button class="nav-item" onclick="goToTab('settings')" id="nav-settings">
+      <span class="nav-icon">⚙️</span>Setelan
+    </button>
+  </div>
+</div>
+
+<!-- ===================== MESSAGE MODAL ===================== -->
+<div class="modal-overlay" id="msgModal" onclick="closeMsgModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-anon">📨 Pesan Anonim • <span id="modalTime"></span></div>
+    <div class="modal-title" id="modalTitle">Pesan Anonim</div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="modal-btn delete" onclick="deleteMsg(); closeMsgModal()">🗑️ Hapus</button>
+      <button class="modal-btn" onclick="showToast('📢 Dibagikan ke story!'); closeMsgModal()">📤 Bagikan</button>
+      <button class="modal-btn primary" onclick="closeMsgModal()">✕ Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SUCCESS OVERLAY ===================== -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-icon">🚀</div>
+  <div class="success-title">Terkirim!</div>
+  <div class="success-sub">Pesanmu sudah terkirim secara anonim.<br>Identitasmu 100% tersembunyi.</div>
+  <button class="btn-primary" style="margin-top:10px;max-width:280px;" onclick="closeSuccess()">← Kembali</button>
+</div>
+
+<!-- ===================== TOAST ===================== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+let currentUser = { name: '', handle: '', avatar: '' };
+let messages = [];
+let activeTab = 'home';
+let openMsgIndex = -1;
+
+const SAMPLE_MESSAGES = [
+  { text: 'bisa ga kita sohibannn??? lo kayaknya asik banget!', time: '9 bulan lalu', read: false },
+  { text: 'gue ada buat lo... lo sangat istimewa di mata gue', time: '9 bulan lalu', read: false },
+  { text: 'Angkatan 2024 kelas 93 paling oke buat lo!', time: '9 bulan lalu', read: true },
+  { text: 'sering-sering aktif dong, kangen liat konten lo', time: '9 bulan lalu', read: true },
+  { text: 'kayaknya gue naksir sama lo... tapi takut bilang 😅', time: '9 bulan lalu', read: false },
+  { text: 'siapa crush rahasia lo? penasaran banget nih hehe', time: '9 bulan lalu', read: true },
+  { text: 'kenapa lo picky banget soal temen? gatekeeping parah', time: '9 bulan lalu', read: false },
+];
+
+// ==================== AUTH ====================
+function switchAuthTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+function doLogin() {
+  const uname = document.getElementById('loginUsername').value.trim() || 'user';
+  setupUser(uname || 'user');
+  switchToApp();
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim() || 'Pengguna Baru';
+  const uname = document.getElementById('regUsername').value.trim() || 'user';
+  setupUser(uname, name);
+  switchToApp();
+}
+
+function setupUser(handle, name) {
+  const cleanHandle = handle.replace('@', '');
+  currentUser = {
+    name: name || 'Anon ' + cleanHandle,
+    handle: '@' + cleanHandle,
+    avatar: (name || cleanHandle).charAt(0).toUpperCase(),
+  };
+  messages = [...SAMPLE_MESSAGES];
+  updateUI();
+}
+
+function updateUI() {
+  const els = {
+    userAvatar: currentUser.avatar,
+    userName: currentUser.name,
+    userHandle: currentUser.handle + ' · NGL',
+    userLink: 'ngl.app/' + currentUser.handle,
+    settingsAvatar: currentUser.avatar,
+    settingsName: currentUser.name,
+    settingsHandle: currentUser.handle,
+    myLinkSetting: 'ngl.app/' + currentUser.handle,
+    sendAvatar: currentUser.avatar,
+    sendTargetName: 'Kirim ke ' + currentUser.handle,
+    statMsgs: messages.length,
+  };
+  Object.entries(els).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  });
+  renderInbox();
+}
+
+function switchToApp() {
+  document.getElementById('loginPage').classList.remove('active');
+  document.getElementById('appPage').classList.add('active');
+  goToTab('home');
+}
+
+function doLogout() {
+  document.getElementById('appPage').classList.remove('active');
+  document.getElementById('loginPage').classList.add('active');
+  showToast('👋 Sampai jumpa!');
+}
+
+// ==================== NAVIGATION ====================
+function goToTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + tab)?.classList.add('active');
+  document.getElementById('nav-' + tab)?.classList.add('active');
+  activeTab = tab;
+}
+
+// ==================== INBOX ====================
+function renderInbox() {
+  const list = document.getElementById('inboxList');
+  if (!list) return;
+  if (messages.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+      <div style="font-size:48px;margin-bottom:16px;">📭</div>
+      <p style="font-size:15px;">Belum ada pesan anonim.<br>Bagikan linkmu untuk mulai!</p>
+    </div>`;
+    return;
+  }
+  list.innerHTML = messages.map((m, i) => `
+    <div class="msg-card ${!m.read ? 'unread' : ''}" onclick="openMsg(${i})">
+      <div class="msg-header">
+        <div class="msg-from">
+          <div class="anon-icon">👤</div>
+          Anonim
+          ${!m.read ? '<div class="unread-dot"></div>' : ''}
+        </div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+      <div class="msg-text">${m.text}</div>
+      <div class="msg-actions" onclick="event.stopPropagation()">
+        <button class="msg-btn" onclick="shareMsg(${i})">📤 Bagikan</button>
+        <button class="msg-btn delete" onclick="deleteMsgAt(${i})">🗑️ Hapus</button>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('statMsgs').textContent = messages.length;
+}
+
+function openMsg(i) {
+  openMsgIndex = i;
+  messages[i].read = true;
+  document.getElementById('modalTitle').textContent = 'Pesan Anonim #' + (i + 1);
+  document.getElementById('modalBody').textContent = messages[i].text;
+  document.getElementById('modalTime').textContent = messages[i].time;
+  document.getElementById('msgModal').classList.add('active');
+  renderInbox();
+}
+
+function closeMsgModal(e) {
+  if (!e || e.target === document.getElementById('msgModal')) {
+    document.getElementById('msgModal').classList.remove('active');
+  }
+}
+
+function deleteMsg() {
+  if (openMsgIndex >= 0) deleteMsgAt(openMsgIndex);
+}
+
+function deleteMsgAt(i) {
+  messages.splice(i, 1);
+  renderInbox();
+  showToast('🗑️ Pesan dihapus');
+}
+
+function shareMsg(i) {
+  showToast('📤 Dibagikan ke story!');
+}
+
+// ==================== SEND ====================
+function updateChar() {
+  const len = document.getElementById('msgInput').value.length;
+  document.getElementById('charCount').textContent = len;
+}
+
+function setChip(el) {
+  document.getElementById('msgInput').value = el.textContent;
+  updateChar();
+  document.querySelectorAll('.chip').forEach(c => c.style.borderColor = '');
+  el.style.borderColor = 'var(--accent)';
+  el.style.color = 'var(--accent)';
+}
+
+function sendMsg() {
+  const txt = document.getElementById('msgInput').value.trim();
+  if (!txt) { showToast('⚠️ Tulis pesan dulu!'); return; }
+  messages.unshift({ text: txt, time: 'Baru saja', read: false });
+  document.getElementById('msgInput').value = '';
+  updateChar();
+  document.querySelectorAll('.chip').forEach(c => {
+    c.style.borderColor = '';
+    c.style.color = '';
+  });
+  renderInbox();
+  document.getElementById('successOverlay').classList.add('active');
+}
+
+function closeSuccess() {
+  document.getElementById('successOverlay').classList.remove('active');
+  goToTab('inbox');
+}
+
+function usePrompt(text) {
+  goToTab('send');
+  document.getElementById('msgInput').value = text;
+  updateChar();
+}
+
+// ==================== MISC ====================
+function copyLink() {
+  const link = 'ngl.app/' + currentUser.handle;
+  navigator.clipboard?.writeText(link).catch(() => {});
+  showToast('📋 Link disalin: ' + link);
+}
+
+function shareLink() {
+  if (navigator.share) {
+    navigator.share({ title: 'NGL — Kirimi aku pesan anonim!', url: 'https://ngl.app/' + currentUser.handle });
+  } else {
+    copyLink();
+  }
+}
+
+function startGame(type) {
+  const titles = {
+    truth: 'Truth or Dare Anonim 🎯',
+    rate: 'Rate Me 1-10 ⭐',
+    hot: 'Hot Takes 🔥',
+    guess: 'Tebak Siapa Aku 🎭',
+    ship: 'Ship Me With... 💞',
+  };
+  goToTab('send');
+  document.getElementById('msgInput').value = titles[type] + ' — kirimin jawabanmu!';
+  updateChar();
+}
+
+function toggleSetting(btn) {
+  const toggle = btn.querySelector('.toggle-switch');
+  if (toggle) toggle.classList.toggle('on');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
